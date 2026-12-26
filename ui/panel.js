@@ -6,6 +6,11 @@
   const state=(s,t)=>{ document.body.dataset.state=s; by("status").textContent=t;
     by("recover").hidden=s!=="conflict"; };
   const config=await (await fetch("/config")).json();
+  if(typeof config.remote==="boolean"){
+    const mode=config.remote?"On-demand CT · local edits":"Offline cache · local edits";
+    document.querySelector("header .muted").textContent=" / "+mode;
+    document.title="Ink Viewer · "+mode;
+  }
   const [w,h]=config.wh, n=w*h, fmt=v=>v.toLocaleString("en-US");
   const labels={0:"background",1:"ink",2:"ignore",255:"outside"};
   const maxX=config.width-w, maxY=config.height-h;
@@ -31,12 +36,17 @@
     }
     return r;
   };
-  const controls=()=>{for(const id of coordinates) by(id).value=view[id];};
+  let refreshCT, failedCT;
+  const controls=loaded=>{
+    for(const id of coordinates) by(id).value=view[id];
+    refreshCT?.(loaded);
+  };
   function requireLoaded(){
     if(!view)throw new Error("No window loaded. Press Go to retry.");
     if(!matchesView())throw new Error("Coordinates changed. Restored the loaded view. Press Go after entering new coordinates.");
   }
   for(const k of coordinates) by(k).oninput=()=>{
+    refreshCT?.();
     if(!view||block||conflict)return;
     if(!matchesView())state(unsaved?"dirty":"pending","Press Go to load these coordinates. The current canvas has not moved.");
     else state(unsaved?"dirty":"ready",unsaved?"Unsaved changes":"Ready · original grid");
@@ -80,8 +90,9 @@
       b.classList.toggle("here",x<view.x+w && x+512>view.x && y<view.y+h && y+512>view.y);
     }
   }
-  const load=async(x,y,c)=>{
+  const loadWindow=async(x,y,c)=>{
     const next={x,y,c}, layer=config.surface+c;
+    if(config.remote)state("loading","Loading CT · missing blocks come from Hugging Face…");
     const r=await api("/window?"+encoded(next));
     const a=new Uint8Array(await r.arrayBuffer());
     if(a.length!==4*n || !r.headers.get("X-Revision"))throw new Error("Incomplete window");
@@ -93,16 +104,31 @@
       drawMask(a.subarray(3*n));
     }catch(error){
       // A rendering failure must never leave an old revision on a blank editable mask.
-      if(!conflict){view=null;rev=null;}
+      if(!conflict){
+        view=null;rev=null;
+        if(refreshCT){
+          refreshCT();
+          for(const cell of by("map").children)cell.classList.toggle("here",false);
+          by("region").textContent="No window loaded. Press Go to retry.";
+          by("layer").textContent=by("markCount").textContent=by("pixel").textContent="";
+          by("cross").hidden=true;
+        }
+      }
       if(backup)mctx.putImageData(backup,0,0);
       throw error;
     }
-    rev=r.headers.get("X-Revision");view=next;controls();highlight();
+    rev=r.headers.get("X-Revision");view=next;controls(next);highlight();
     by("pixel").textContent="Move over the CT"; by("cross").hidden=true;
     by("layer").textContent="Layer "+layer+" / 20"+(config.layerStart==null?"":"   ·   Render "+(config.layerStart+layer));
     by("markCount").textContent=fmt(orig.reduce((s,v)=>s+Number(v===1),0))+" original ink pixels";
     by("region").textContent="Entry  ["+x+", "+(x+w)+") × ["+y+", "+(y+h)+")  ·  c "+c;
     return "Ready · original grid";
+  };
+  // Report the attempted window through body validation and drawing. Saves run separately.
+  const load=(x,y,c)=>{
+    const attempt=loadWindow(x,y,c);
+    if(!failedCT)return attempt;
+    return attempt.catch(error=>{failedCT({x,y,c});throw error;});
   };
   const action=async(fn,recovering=false)=>{
     if(block||stroke||(conflict&&!recovering)) return;
@@ -130,6 +156,7 @@
       const message=await load(view.x,view.y,view.c);
       conflict=false;
       unsaved=false;
+      refreshCT?.();
       return message;
     },true);
   };
@@ -208,6 +235,158 @@
     "   ·   "+(config.pitch?config.pitch+" µm   ·   ":"")+"1:1";
   by("credit").textContent=config.credit;
   by("x").max=maxX;by("y").max=maxY;by("c").min=-config.surface;by("c").max=20-config.surface;
+  // A tab-local snapshot. Only a successful window advances its coverage.
+  function enableCoverage(map,grid){
+    const target=document.createElement("div"),key=document.createElement("div"),detail=document.createElement("div");
+    target.id="ct-target"; target.setAttribute("aria-live","polite");
+    by("go").setAttribute("aria-describedby",target.id);
+    const last=document.createElement("div");
+    last.id="ct-failed"; last.setAttribute("role","status");
+    by("nav").parentElement.after(target,last);
+    // The editor restores the previous coordinates after an unsuccessful Go.
+    failedCT=({x,y,c})=>{last.textContent="Last window load failed at x "+x+", y "+y+", depth "+c+".";};
+    key.id="ct-key"; detail.id="ct-detail";
+    key.textContent="● Appears local   − Missing   ○ Sparse fill. Compressed byte estimates can go stale.";
+    map.after(key,detail);
+
+    // Each 256 × 256 block covers every depth. Count the half-open window,
+    // including the extra blocks required for an unaligned origin.
+    function estimate(x,y,loaded=false){
+      let local=0,sparse=0,missing=0,bytes=0,changed=false;
+      for(let j=Math.floor(y/256);j*256<y+h;j++){
+        for(let i=Math.floor(x/256);i*256<x+w;i++){
+          if(loaded && grid[j][i]>0){grid[j][i]=-1;changed=true;}
+          const size=grid[j][i];
+          if(size===0)sparse++;
+          else if(size===-1)local++;
+          else{missing++;bytes+=size;}
+        }
+      }
+      const kind=missing?"missing":local?"local":"sparse";
+      let text=missing?missing+" missing CT object"+(missing===1?"":"s")+" · "+fmt(bytes)+" bytes":
+        local?local+" CT object"+(local===1?" appears":"s appear")+" local":"Sparse fill · no CT objects";
+      if(sparse && kind!=="sparse")text+=" · "+sparse+" sparse block"+(sparse===1?"":"s");
+      return {kind,changed,text:"x "+x+", y "+y+" · CT estimate · "+text};
+    }
+    // Within a 256-wide origin block, the leading edge stays put and the
+    // trailing edge crosses at most one boundary. Project the draft onto
+    // each constant-footprint interval, including single-pixel intervals.
+    function closestOrigins(value,limit,span){
+      const points=[],slack=Math.ceil(span/256)*256-span;
+      for(let start=0;start<=limit;start+=256){
+        const end=Math.min(start+255,limit),split=start+slack;
+        points.push(Math.max(start,Math.min(value,split,end)));
+        if(split<end)points.push(Math.max(split+1,Math.min(value,end)));
+      }
+      return points;
+    }
+    function nearestLocal(x,y){
+      const xs=closestOrigins(x,maxX,w),ys=closestOrigins(y,maxY,h);
+      let best=null,distance=Infinity;
+      // Ascending Y then X makes ties deterministic.
+      for(const top of ys){
+        const dy=(top-y)**2;
+        if(dy>distance)continue;
+        candidate: for(const left of xs){
+          const d=dy+(left-x)**2;
+          if(d>distance)continue;
+          let local=0,sparse=0;
+          for(let j=Math.floor(top/256);j*256<top+h;j++){
+            for(let i=Math.floor(left/256);i*256<left+w;i++){
+              const size=grid[j][i];
+              if(size>0)continue candidate;
+              if(size===-1)local++;else sparse++;
+            }
+          }
+          if(!local)continue;
+          if(d===distance && (sparse>best.sparse ||
+              (sparse===best.sparse && local<=best.local)))continue;
+          best={x:left,y:top,local,sparse};
+          if(d===0)return best;
+          distance=d;
+        }
+      }
+      return best;
+    }
+
+    const box=document.createElement("div"),note=document.createElement("span");
+    const setXY=document.createElement("button");
+    box.id="ct-suggest"; note.id="ct-suggestion"; note.setAttribute("role","status");
+    setXY.id="ct-return"; setXY.type="button"; setXY.textContent="Set XY";
+    setXY.setAttribute("aria-describedby",note.id);
+    box.append(note,setXY);
+    target.after(box);
+    let suggestion=null;
+    setXY.onclick=()=>{
+      if(block||stroke||conflict||!suggestion||setXY.disabled)return;
+      by("x").value=suggestion.x;
+      by("y").value=suggestion.y;
+      // Run the normal draft guard once with both fields set. Never load here.
+      by("x").oninput();
+      by("go").focus();
+    };
+    const resolveFirst="Resolve the edit conflict before moving.";
+    function suggest(x,y,valid){
+      suggestion=valid&&!conflict?nearestLocal(x,y):null;
+      const here=suggestion && suggestion.x===x && suggestion.y===y;
+      setXY.disabled=!suggestion||!!here;
+      let message;
+      if(conflict)message=resolveFirst;
+      else if(!valid)message="Enter valid X and Y to find a nearby window.";
+      else if(!suggestion)message="No window with stored CT and zero missing blocks appears local.";
+      else if(here)message=(matchesView()?"Viewing this window.":"XY set. Check depth, then press Go.")+
+        " Cache estimates may be stale.";
+      else{
+        const p=suggestion;
+        message="Nearest local estimate · X "+p.x+", Y "+p.y+" · "+p.local+" stored"+
+          (p.sparse?" + "+p.sparse+" sparse":"")+" · 0 missing. Set XY, then Go. Cache may be stale.";
+      }
+      if(note.textContent!==message)note.textContent=message;
+    }
+    const arrows=[["left",-256,0],["right",256,0],["up",0,-256],["down",0,256]];
+    function describeArrows(){
+      for(const [id,dx,dy] of arrows){
+        const b=by(id);
+        const info=view?estimate(clamp(view.x+dx,maxX),clamp(view.y+dy,maxY)):
+          null;
+        const text=conflict?resolveFirst:info?info.text+(info.kind==="missing"?"":" · 0 missing"):"Load a window to use the arrows.";
+        b.title=text;
+        b.setAttribute("aria-description",text);
+      }
+    }
+
+    let inspected;
+    function show(b){
+      inspected=b;
+      detail.textContent=b?b.title:"Focus or point to a cell for its jump estimate.";
+    }
+    const cells=Array.from(map.children,b=>{
+      const label=b.title, x=Math.min(maxX,+b.dataset.x), y=Math.min(maxY,+b.dataset.y);
+      b.onfocus=b.onmouseenter=()=>show(b);
+      b.onblur=b.onmouseleave=()=>show(map.contains(document.activeElement)?document.activeElement:null);
+      return ()=>{
+        const {kind,text}=estimate(x,y);
+        b.dataset.ct=kind;
+        b.title=label+" · Jump "+text;
+        b.setAttribute("aria-label",b.title);
+      };
+    });
+    function updateMap(){for(const update of cells)update();show(inspected);}
+    updateMap();
+    return loaded=>{
+      if(loaded){
+        last.textContent="";
+        if(estimate(loaded.x,loaded.y,true).changed)updateMap();
+      }
+      const x=by("x").valueAsNumber,y=by("y").valueAsNumber;
+      const valid=Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=maxX&&y>=0&&y<=maxY;
+      suggest(x,y,valid);
+      describeArrows();
+      const hint=valid?
+        "Go "+estimate(x,y).text:"Enter valid coordinates for a CT estimate.";
+      if(target.textContent!==hint)target.textContent=hint;
+    };
+  }
   const values=await (await api("/marks")).json();
   const peak=Math.max(1,...values.flat()),map=by("map");
   map.style.gridTemplateColumns="repeat("+values[0].length+", 1fr)";
@@ -222,5 +401,12 @@
   }));
   for(const [i,k] of ["x","y"].entries()) by(k).value=config.start[i];
   by("c").value=0;
+  const grid=config.coverage;
+  if(typeof config.remote==="boolean" && Array.isArray(grid) && grid.length===Math.ceil(config.height/256) &&
+      grid.every(row=>Array.isArray(row) && row.length===Math.ceil(config.width/256) &&
+        row.every(size=>Number.isSafeInteger(size) && size>=-1 && size<=21*256*256+16))){
+    refreshCT=enableCoverage(map,grid);
+    refreshCT();
+  }
   await move(...config.start,0);
 })().catch(e=>{document.body.dataset.state="error";document.getElementById("status").textContent=e.message;});

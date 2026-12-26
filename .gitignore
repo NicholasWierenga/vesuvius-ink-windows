@@ -4,6 +4,13 @@ evidence/
 data/
 work/
 state/
+private/
+.b39-cache
+.part-*
+*.sqlite3-*
+cache-*/
+edits-*/
+.ink-cache/
 exports/
 synthetic/
 *.sqlite3*

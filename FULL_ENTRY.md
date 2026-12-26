@@ -8,7 +8,7 @@ Set up Python and the editor core using the [quick start](README.md#quick-start)
 
 ### Optional input preparation
 
-Use only data you are permitted to use. Review the [source conditions](https://scrollprize.org/data), [dataset card](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/README.md) and attribution below. The panel reads files locally. It never requests a scan or label.
+Use only data you are permitted to use. Review the [source conditions](https://scrollprize.org/data), [dataset card](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/README.md) and attribution below. The offline `panel.py` command reads local files only. The [optional selective launcher](SELECTIVE.md) can request missing blocks when explicitly run with `--remote`.
 
 With an optional [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli), this example previews only the selected files for w035v. Run it from the project root with an empty destination. The command contacts Hugging Face to check metadata.
 

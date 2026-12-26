@@ -4,7 +4,7 @@ Review the CT and original label side by side. Edit the style A mask at full pix
 
 This local companion page uses the original [Ink Viewer annotation core](https://github.com/LimeGS/ink-viewer/blob/e2d88f0d312a1aa3ab8020926ca0302295798395/src/ink_viewer/web/js/etiquetar.js) for mask setup, class decoding, mode controls, undo, redo and grayscale export. It adds integer brush stamps, local CT windows and persistent full-grid edits. It leaves the upstream gallery, server and safety limits unchanged. No GPU, account, model or public listener is needed.
 
-**[Eight large reference entries can now open offline](FULL_ENTRY.md).** The companion also supports the original small control. A saved correction can be resumed in the same local state. Importing earlier work from another editor is outside this workflow.
+**[Eight large entries can open offline](FULL_ENTRY.md), or [fetch blocks on demand](SELECTIVE.md).** Add [`--coverage`](SELECTIVE.md#check-ct-coverage-before-moving) to the selective command for an estimate of the blocks needed before you move. The companion also supports the original small control. A saved correction can be resumed in the same local state. Importing earlier work from another editor is outside this workflow.
 
 **Both original test entries opened at native resolution.** The unmodified local viewer declined these CT stacks on its direct label route. Its graphical editor worked with three prepared planes per entry. Four controlled edits were the only changes across 72,388,560 positions in the two full label grids. A planned manual crop could reach the same result. Here overlapping views share one editable grid, so a correction appears in the next window without a crop export or reimport. [Four workflows compared](WORKFLOWS.md) · [Original comparison](RESULTS.md) · [Full-entry checks](FULL_ENTRY.md#what-we-verified)
 
@@ -74,6 +74,10 @@ Use the matching `*_inklabels.png` and `*_supervision_mask.png` for Ink Viewer's
 
 Generated fixtures require a row in `DATASET/entries.csv` with `path=SCROLL/SEGMENT/ENTRY`, `family=synthetic` and `sonar_exam=False`. Supply co-registered grayscale 8-bit PNGs under `labels/style_A.png` and `labels/origin_label.png`. The Zarr v2 directory `layers.zarr/` holds 21 C-order uint8 planes with full-depth blocks, raw or Blosc-compressed, and `surface_layer_in_this_array` in .zattrs. Use 256 × 256 spatial chunks and a grid at least 512 pixels across each axis. A missing synthetic file is an error. Do not mark real data synthetic.
 
+### On-demand and cached access
+
+If you do not have a complete local copy, the [optional selective launcher](SELECTIVE.md) can retrieve verified blocks as you move across any of the eight large grids. It requires an explicit `--remote` or `--cached` choice. Online requests may reveal which areas you view. The original editor and the practice example remain local.
+
 ### Eight full local entries
 
 For complete local records, [open a verified entry offline](FULL_ENTRY.md). This mode accepts eight large reference entries from a single pinned revision. It reads every required file when the panel starts, then accesses individual windows. It includes both large entries from the original exercise and six more. Use a separate state folder for each source and editing mode.
@@ -84,7 +88,7 @@ python -B panel.py --entry inputs/PHerc0139/w035/w035v --state private/session-w
 
 ### Three entries with a directory inventory
 
-Without `--full-revision`, the real-source adapter accepts the original three non-exam reference entries in [the public catalog](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/entries.csv). Use only a separate, authorized local copy at that revision. Review the [dataset card](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/README.md) and [source conditions](https://scrollprize.org/data) first. Keep the original layout including provenance.json. This tool never downloads a scan, label or checkpoint. For a permitted local copy, request one record's public directory metadata explicitly.
+Without `--full-revision`, the real-source adapter accepts the original three non-exam reference entries in [the public catalog](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/entries.csv). Use only a separate, authorized local copy at that revision. Review the [dataset card](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/README.md) and [source conditions](https://scrollprize.org/data) first. Keep the original layout including provenance.json. The default `panel.py` command uses local inputs only. For a permitted local copy, request one record's public directory metadata explicitly.
 
 ```text
 python -B prepare_sources.py --metadata w074_retraced
