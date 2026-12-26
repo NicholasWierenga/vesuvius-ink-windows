@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ink Viewer · Local windows</title>
+<link rel="stylesheet" href="/panel.css">
+<script defer src="/bootstrap.js"></script><script defer src="/etiquetar.js"></script>
+<script defer src="/panel.js"></script></head>
+<body data-state="loading">
+<header><div><span class="brand">Ink Viewer</span><span class="muted"> / &nbsp; Local windows</span></div>
+<div class="actions"><output id="status" aria-live="polite">Opening local source…</output>
+<button id="recover" hidden>Discard &amp; reload</button><button id="save">Save</button><button id="export" class="primary">Export full grid</button></div></header>
+<main>
+<div class="identity"><h1 id="record">Reading grid</h1><span id="shape"></span></div>
+<div class="tools">
+<form id="nav">
+<label>X <input id="x" type="number" required min="0"></label>
+<label>Y <input id="y" type="number" required min="0"></label>
+<label>Depth <input id="c" type="number" required></label><button id="go">Go</button>
+</form>
+<div class="group">
+<button id="left" aria-label="Left 256 pixels">←</button><button id="right" aria-label="Right 256 pixels">→</button>
+<button id="up" aria-label="Up 256 pixels">↑</button><button id="down" aria-label="Down 256 pixels">↓</button>
+</div>
+<div class="group"><button id="prev" title="Previous depth">−1</button><button id="surf">Surface</button><button id="next" title="Next depth">+1</button></div>
+<span class="mono" id="layer"></span>
+</div>
+<section class="workspace">
+<article>
+<h2>CT &amp; style A<span><label><input id="show" type="checkbox" checked> Overlay</label></span></h2>
+<div id="stage"><canvas id="ct" width="512" height="512"></canvas>
+<canvas id="mask" aria-label="Editable style A overlay" width="512" height="512"></canvas></div>
+<div class="tools brush"><div class="group">
+<button id="mTinta"><i class="ink"></i>Ink</button>
+<button id="mNo"><i class="bg"></i>Background</button>
+<button id="mBorrar">Erase</button></div>
+<select id="size" aria-label="Brush diameter">
+<option value="1">1 px</option><option value="3">3 px</option><option value="7">7 px</option><option value="15">15 px</option><option value="31">31 px</option></select>
+<div class="group"><button id="undo">Undo</button><button id="redo">Redo</button></div></div>
+</article>
+<article><h2>Original tracing<span id="markCount"></span></h2>
+<div class="reference"><canvas id="origin" width="512" height="512" aria-label="Original label reference"></canvas>
+<div id="cross" hidden></div></div>
+<div class="legend"><span><i class="white"></i>Ink</span><span><i class="gray"></i>Background</span>
+<span><i class="dark"></i>Unjudged</span><span><i class="black"></i>Outside</span></div>
+</article>
+<aside><h2>Trace index</h2>
+<div id="map" aria-label="Original ink counts by region"></div>
+<p class="muted">Choose a cell to jump. Brighter cells contain more original ink pixels.</p>
+<hr><h3>Entry pixel</h3><output class="mono" id="pixel">Move over the CT</output>
+<hr><h3>Editing rules</h3>
+<p>Only style A ink and background can change. Ignore and outside stay locked. Erasing removes supervision.</p>
+<p>Moving saves edits at the current depth. Save before closing. Exports contain the entire current depth.</p>
+<details><summary>Keyboard</summary><p>Arrow keys move 256 pixels. [ and ] change depth. Ctrl+S saves. Ctrl+Z undoes.</p></details>
+</aside></section>
+<footer><span id="region"></span><span id="credit"></span></footer>
+</main></body></html>

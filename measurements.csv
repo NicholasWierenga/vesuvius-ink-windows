@@ -1,0 +1,3 @@
+record,valid_grid,changed,unchanged,requested_voxels,errors,protected,unintended_protected,pair_errors,panel_startup_through_export_peak,panel_before_reopen_ct_payload,panel_incl_cold_reopen_ct_payload,batch_source,batch_peak,stack_peak,union_peak,union_bytes,whole_sweep_ct_payload,whole_sweep_voxels,whole_sweep_regions,sweep_errors
+w074_retraced,38122000,2,38121998,1572864,0,37619082,0,0,149729280,11569786,15951913,568781944,347279360,884178944,312360960,11569786,597875647,800562000,160,0
+w040v,34266560,2,34266558,1572864,0,28347870,0,0,140705792,12328422,16619348,558448504,316121088,799330304,285184000,12328422,585865337,719597760,143,0
