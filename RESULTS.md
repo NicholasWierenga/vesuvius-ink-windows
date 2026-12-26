@@ -67,7 +67,7 @@ python -B check_windows.py --entry LOCAL/PHerc0139/w040/w040v --state work/check
 
 ## Reliability and limits
 
-The original two-record run preceded a fix for overlapping export requests from separate editor processes. The revised code checked the existing private edits again and reproduced the same three decoded rasters on each record. A separate test interleaved two processes. An export carrying the old revision failed before writing files. The release was also exercised from fresh states on both entries. The browser tests used generated data only.
+The original two-record run preceded a fix for overlapping export requests from separate editor processes. The revised code checked the existing private edits again and reproduced the same three decoded rasters on each record. A separate test interleaved two processes. An export carrying the old revision failed before writing files. The release was also exercised from fresh states on both entries. That initial browser exercise used generated data. A [separate workflow comparison](WORKFLOWS.md) exercised both real entries in the browser.
 
 The tool preserves all four classes. The two binary outputs alone cannot distinguish an ignored location from one outside the sheet. A stale tab cannot silently publish a later revision. If a load fails, verify the active entry and depth before continuing. Save important work before switching tabs, replacing inputs or shutting down. Keep the four-class output and immutable source.
 

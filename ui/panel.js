@@ -156,7 +156,7 @@
     by("pixel").textContent=[
       "x "+u+"   y "+v+"   CT "+scan[i],
       pos?"Segment "+(pos[1]+u)+", "+(pos[0]+v):"Segment offset unknown",
-      "Original "+labels[orig[i]],"Style A "+labels[base[i]]+(base[i]>1?" · locked":""),
+      "Original "+(orig[i]===2?"unjudged":labels[orig[i]]),"Style A "+labels[base[i]]+(base[i]>1?" · locked":""),
       "Current "+labels[edited]].join("\n");
     const cross=by("cross");
     cross.style.left=(x+.5)+"px"; cross.style.top=(y+.5)+"px";cross.hidden=false;

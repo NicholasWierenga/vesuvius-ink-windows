@@ -1,10 +1,12 @@
 # Edit large ink masks in local windows
 
-Review the CT and original tracing side by side. Edit the style A mask at full pixel resolution, move to a neighboring area, and reopen the same corrected labels in either window. A trace index counts original ink pixels in each 512 × 512 cell. Clicking a cell takes you there. At the edges the viewport shifts inward to keep its full dimensions.
+Review the CT and original label side by side. Edit the style A mask at full pixel resolution, move to a neighboring area, and reopen the same corrected labels in either window. A trace index counts original ink pixels in each 512 × 512 cell. Clicking a cell takes you there. At the edges the viewport shifts inward to keep its full dimensions.
 
 This local companion page uses the original [Ink Viewer annotation core](https://github.com/LimeGS/ink-viewer/blob/e2d88f0d312a1aa3ab8020926ca0302295798395/src/ink_viewer/web/js/etiquetar.js) for mask setup, class decoding, mode controls, undo, redo and grayscale export. It adds integer brush stamps, local CT windows and persistent full-grid edits. It leaves the upstream gallery, server and safety limits unchanged. No GPU, account, model or public listener is needed.
 
-**Two large reference entries opened locally at their original resolution.** The unmodified local viewer declined these CT stacks. Four controlled edits were the only changes across 72,388,560 positions in the two full label grids. A planned manual crop could reach the same result. Here overlapping views share one editable grid, so a correction appears in the next window without a crop export or reimport. [Measurements and limitations](RESULTS.md)
+**[Eight large reference entries can now open offline](FULL_ENTRY.md).** The companion also supports the original small control. A saved correction can be resumed in the same local state. Importing earlier work from another editor is outside this workflow.
+
+**Both original test entries opened at native resolution.** The unmodified local viewer declined these CT stacks on its direct label route. Its graphical editor worked with three prepared planes per entry. Four controlled edits were the only changes across 72,388,560 positions in the two full label grids. A planned manual crop could reach the same result. Here overlapping views share one editable grid, so a correction appears in the next window without a crop export or reimport. [Four workflows compared](WORKFLOWS.md) · [Original comparison](RESULTS.md) · [Full-entry checks](FULL_ENTRY.md#what-we-verified)
 
 ![Generated practice grid shown in Edge with editable labels, their original reference and a map for choosing an area](figures/generated-workspace.png)
 
@@ -51,7 +53,7 @@ Supply the entry directory that contains the Zarr array. Put the state folder ou
 
 - X and Y are zero-based entry columns and rows. Go uses the upper-left pixel. Arrow buttons move by 256 pixels. The trace index uses counts, never a resampled CT image.
 - Depth is an offset from the stored surface. The readout also gives the stored layer and source render layer when recorded. A render coordinate alone cannot establish raw scan XYZ. The original orientation is preserved.
-- Green marks ink. Red marks reviewed background. Ignore and outside remain locked. Erase changes a supervised pixel to ignore. You can repaint a pixel you erased. The original tracing is a read-only reference. It can differ from style A.
+- Green marks ink. Red marks reviewed background. Ignore and outside remain locked. Erase changes a supervised pixel to ignore. You can repaint a pixel you erased. The original label is a read-only reference. It can differ from style A.
 - Edits are separate by source identity, style and depth. Moving saves changes first. Undo and redo cover the active window. A stale save stops with a conflict. Preserve any edits you still need before discarding that tab's changes. There is no automatic merge or history after a reload.
 - **Export full grid** writes a new subfolder under the state folder's `exports/`. It contains an 8-bit four-class PNG, two binary PNGs with matching embedded run metadata, and a run JSON. Keep the source and `edits.sqlite3` together as your editable project. The exported pair alone cannot distinguish unjudged from outside.
 
@@ -72,7 +74,17 @@ Use the matching `*_inklabels.png` and `*_supervision_mask.png` for Ink Viewer's
 
 Generated fixtures require a row in `DATASET/entries.csv` with `path=SCROLL/SEGMENT/ENTRY`, `family=synthetic` and `sonar_exam=False`. Supply co-registered grayscale 8-bit PNGs under `labels/style_A.png` and `labels/origin_label.png`. The Zarr v2 directory `layers.zarr/` holds 21 C-order uint8 planes with full-depth blocks, raw or Blosc-compressed, and `surface_layer_in_this_array` in .zattrs. Use 256 × 256 spatial chunks and a grid at least 512 pixels across each axis. A missing synthetic file is an error. Do not mark real data synthetic.
 
-The real-source adapter accepts only the three pinned, non-exam reference entries in [the public catalog](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/entries.csv). Use only a separate, authorized local copy at that revision. Review the [dataset card](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/README.md) and [source conditions](https://scrollprize.org/data) first. Keep the original layout including provenance.json. This tool never downloads a scan, label or checkpoint. For a permitted local copy, request one record's public directory metadata explicitly.
+### Eight full local entries
+
+For complete local records, [open a verified entry offline](FULL_ENTRY.md). This mode accepts eight large reference entries from a single pinned revision. It reads every required file when the panel starts, then accesses individual windows. It includes both large entries from the original exercise and six more. Use a separate state folder for each source and editing mode.
+
+```text
+python -B panel.py --entry inputs/PHerc0139/w035/w035v --state private/session-w035v --full-revision f27362f14f7c93902555164d56b6c1e2131c994a
+```
+
+### Three entries with a directory inventory
+
+Without `--full-revision`, the real-source adapter accepts the original three non-exam reference entries in [the public catalog](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/entries.csv). Use only a separate, authorized local copy at that revision. Review the [dataset card](https://huggingface.co/datasets/vincentl065/herculaneum-ink-labels/blob/f27362f14f7c93902555164d56b6c1e2131c994a/README.md) and [source conditions](https://scrollprize.org/data) first. Keep the original layout including provenance.json. This tool never downloads a scan, label or checkpoint. For a permitted local copy, request one record's public directory metadata explicitly.
 
 ```text
 python -B prepare_sources.py --metadata w074_retraced
@@ -86,9 +98,10 @@ The CT cache is limited to 32 MiB of decoded blocks. Each request checks the dec
 
 ```sh
 python -B -m unittest -v viewport.test_reader editing.test_edits editing.test_export_snapshot
+python -B -m unittest -v test_full_source
 ```
 
-The lightweight setup passes 22 tests and skips one optional integration test. All 23 ran with a complete, trusted, unmodified LF checkout at `upstream/ink-viewer/`. The optional check pins the upstream validator module before calling its three pure validation functions. It does not start Ink Viewer.
+The first command in the lightweight setup passes 22 tests and skips one optional integration test. All 23 ran with a complete, trusted, unmodified LF checkout at `upstream/ink-viewer/`. The optional check pins the upstream validator module before calling its three pure validation functions. The first command does not start Ink Viewer. The second command tests the full-entry file checks on generated data. Some platforms skip the link tests if creating links is unavailable.
 
 The separate regression fixture in [browser/fixture.py](browser/fixture.py) deliberately omits a chunk. The failure is supposed to appear in the UI. Use [generate_example.py](generate_example.py) for normal practice.
 

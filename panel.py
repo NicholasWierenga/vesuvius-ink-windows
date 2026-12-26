@@ -53,7 +53,13 @@ class VerifiedViewport(Viewport):
 
 
 class Panel:
-    def __init__(self, entry, state):
+    def __init__(self, entry, state, *, full_revision=None):
+        full = None
+        if full_revision is not None:
+            from full_source import load_local
+            if full_revision != REV:
+                raise ValueError("Expected the pinned ink-labels revision")
+            full = load_local(entry, full_revision)
         root = Path(entry).resolve(strict=True)
         self.state = Path(state).resolve()
         if self.state.is_relative_to(root.parents[2]) or self.state.is_relative_to(ROOT/"upstream"):
@@ -63,7 +69,10 @@ class Panel:
         self.credit = "Generated fixture only"
         self.start = [0, 0]
         index = {}
-        if path in RECORDS:
+        if full is not None:
+            index, self.start, extra_credit = full
+            self.credit = CREDIT + extra_credit
+        elif path in RECORDS:
             i, expected, x, y = RECORDS[path]
             self.start = [x, y]
             raw = (ROOT/f"evidence/files{i}.json").read_bytes()
@@ -102,6 +111,9 @@ class Panel:
                          orientacion=dict(correccion=[0,0,0],clase="SIN_CORRECCION"),
                          origen="ink-labels dataset style A",dataset_path=path,
                          source_grid=ident,attribution=self.credit,um_per_px=v.um_per_px)
+        if full is not None:
+            # Native segmento is the entry basename. Keep its source separately.
+            self.info.update(source_segment=segment, um_por_px=v.um_per_px)
         self.density = None
 
     def config(self):
@@ -231,8 +243,10 @@ def main():
     args=argparse.ArgumentParser(description=__doc__)
     args.add_argument("--entry",type=Path,required=True)
     args.add_argument("--state",type=Path,required=True)
+    args.add_argument("--full-revision", choices=[REV],
+                      help="Verify a complete local reference entry offline before opening")
     opts=args.parse_args()
-    with server_for(Panel(opts.entry,opts.state)) as s:
+    with server_for(Panel(opts.entry,opts.state,full_revision=opts.full_revision)) as s:
         print(f"http://127.0.0.1:{s.server_port}/",flush=True)
         try:
             s.serve_forever()
