@@ -4,6 +4,12 @@ Use [the local editor](README.md) with complete label files and just the CT bloc
 
 **Choose the access mode before starting.** In remote mode a server can see your network address, timing, selected entry and approximate viewing regions. Both label images are retrieved in full. Edits, state files and exports stay on your computer. If the dataset or your research setting requires offline access, use a verified local copy instead.
 
+## Try a missing window offline
+
+[Practice without a dataset](offline_practice/README.md) using a generated mineral pattern and a simulated inventory. The exercise uses this editor’s navigation, drawing, save and restart behavior. There is no network connection to a dataset, real annotation or authenticated sparse fill in the exercise.
+
+![Generated exercise with six available blocks and a window suggestion.](figures/generated-cache.png)
+
 ## Setup
 
 Use the [offline setup](README.md#offline-setup) if the packages and pinned editor are already available. The [online quick start](README.md#quick-start) requests dependencies and editor source over the network. The same pinned dependencies suffice. From the project root run these commands to inspect accepted IDs and check the selective reader with generated data and a loopback server.

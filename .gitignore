@@ -16,6 +16,8 @@ synthetic/
 *.sqlite3*
 *.png
 !figures/generated-workspace.png
+!figures/generated-cache.png
+my-practice/
 *.jpg
 *.tif*
 *.json

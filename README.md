@@ -31,6 +31,16 @@ The setup command requests just the pinned Ink Viewer editing module and its MIT
 
 Use a different state folder for each dataset and revision, including regenerated examples. Keep the four-class output or immutable original source. The two binary masks alone lose the distinction between ignored and outside pixels.
 
+## Try the partial-cache exercise
+
+After preparing the editor, run this command in the project root.
+
+```sh
+python -B offline_practice/launch.py --workspace my-practice
+```
+
+Open the printed address. In this generated example, all the map shortcuts need missing blocks. [Follow the practice guide](offline_practice/README.md) to find a window with **Set XY**, try a missing region, save a correction and check it after a restart. You can practice without acquiring any data. On WSL, use Linux storage for the project, temporary files and workspace.
+
 ## Offline setup
 
 Use an existing Python 3.12 environment with the packages in [requirements.txt](requirements.txt). Tests used CPython 3.12.16. Setup and runtime assume a local writable project copy and an immutable dataset. The CLI writes only to explicitly selected locations. Use `-B` to disable Python bytecode files.
